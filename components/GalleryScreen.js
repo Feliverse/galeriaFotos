@@ -224,3 +224,4 @@ galleryHeader: {
   borderBottomColor: '#eee',
 }
 });
+
