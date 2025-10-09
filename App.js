@@ -1,49 +1,97 @@
+// App.js - Versión completa
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, Alert } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
+
+import CameraScreen from './components/CameraScreen';
+import GalleryScreen from './components/GalleryScreen';
+
+const STORAGE_KEY = '@gallery_photos';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('gallery');
+  const [photos, setPhotos] = useState([]);
+
+  // Cargar fotos al iniciar
+  React.useEffect(() => {
+    loadPhotos();
+  }, []);
+
+  const loadPhotos = async () => {
+    try {
+      const storedPhotos = await AsyncStorage.getItem(STORAGE_KEY);
+      if (storedPhotos) {
+        setPhotos(JSON.parse(storedPhotos));
+      }
+    } catch (error) {
+      console.error('Error loading photos:', error);
+    }
+  };
+
+  const savePhotos = async (newPhotos) => {
+    try {
+      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(newPhotos));
+      setPhotos(newPhotos);
+    } catch (error) {
+      console.error('Error saving photos:', error);
+      Alert.alert('Error', 'No se pudieron guardar las fotos');
+    }
+  };
+
+  const handlePhotoTaken = (photoUri) => {
+    savePhotos([...photos, photoUri]);
+    setActiveTab('gallery'); // Cambiar a galería después de tomar foto
+  };
+
+  const TabButton = ({ icon, title, isActive, onPress }) => (
+    <TouchableOpacity 
+      style={styles.tab}
+      onPress={onPress}
+    >
+      <Ionicons 
+        name={icon} 
+        size={24} 
+        color={isActive ? '#007AFF' : '#666'} 
+      />
+      <Text style={[
+        styles.tabText, 
+        isActive && styles.activeTabText
+      ]}>
+        {title}
+      </Text>
+    </TouchableOpacity>
+  );
 
   return (
     <View style={styles.container}>
-      {/* Contenido de la pantalla */}
+      {/* Contenido principal */}
       <View style={styles.content}>
-        {activeTab === 'gallery' && <Text>Galería</Text>}
-        {activeTab === 'camera' && <Text>Cámara</Text>}
+        {activeTab === 'gallery' && (
+          <GalleryScreen 
+            photos={photos} 
+            onPhotosUpdate={savePhotos} 
+          />
+        )}
+        {activeTab === 'camera' && (
+          <CameraScreen onPhotoTaken={handlePhotoTaken} />
+        )}
       </View>
       
-      {/* Navegación inferior */}
+      {/* Barra de navegación */}
       <View style={styles.tabBar}>
-        <TouchableOpacity 
-          style={styles.tab}
+        <TabButton
+          icon="images"
+          title="Galería"
+          isActive={activeTab === 'gallery'}
           onPress={() => setActiveTab('gallery')}
-        >
-          <Ionicons 
-            name="images" 
-            size={24} 
-            color={activeTab === 'gallery' ? '#007AFF' : '#666'} 
-          />
-          <Text style={[
-            styles.tabText, 
-            activeTab === 'gallery' && styles.activeTabText
-          ]}>Galería</Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity 
-          style={styles.tab}
+        />
+        <TabButton
+          icon="camera"
+          title="Cámara"
+          isActive={activeTab === 'camera'}
           onPress={() => setActiveTab('camera')}
-        >
-          <Ionicons 
-            name="camera" 
-            size={24} 
-            color={activeTab === 'camera' ? '#007AFF' : '#666'} 
-          />
-          <Text style={[
-            styles.tabText, 
-            activeTab === 'camera' && styles.activeTabText
-          ]}>Cámara</Text>
-        </TouchableOpacity>
+        />
       </View>
     </View>
   );
@@ -51,15 +99,32 @@ export default function App() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f5f5f5' },
-  content: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  content: { flex: 1 },
   tabBar: { 
     flexDirection: 'row', 
     backgroundColor: 'white',
-    paddingVertical: 10,
+    paddingVertical: 12,
     borderTopWidth: 1,
-    borderTopColor: '#eee'
+    borderTopColor: '#eee',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 8,
   },
-  tab: { flex: 1, alignItems: 'center' },
-  tabText: { fontSize: 12, marginTop: 4, color: '#666' },
-  activeTabText: { color: '#007AFF', fontWeight: 'bold' }
+  tab: { 
+    flex: 1, 
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  tabText: { 
+    fontSize: 12, 
+    marginTop: 4, 
+    color: '#666',
+    fontWeight: '500'
+  },
+  activeTabText: { 
+    color: '#007AFF', 
+    fontWeight: 'bold' 
+  }
 });
