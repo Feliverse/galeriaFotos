@@ -13,8 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import ImageViewerModal from './ImageViewerModal';
 
 export default function GalleryScreen({ photos, onPhotosUpdate }) {
-  const [modalVisible, setModalVisible] = useState(false);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [selectedPhotos, setSelectedPhotos] = useState([]);
 
   const pickImage = async () => {
     try {
@@ -34,14 +33,6 @@ export default function GalleryScreen({ photos, onPhotosUpdate }) {
       Alert.alert('Error', 'No se pudieron seleccionar las fotos');
     }
   };
-
-  const openModal = (index) => {
-    setCurrentIndex(index);
-    setModalVisible(true);
-  };
-
-  // Prepara las fotos para ImageViewerModal (requiere array de objetos con { url })
-  const imagesForViewer = photos.map(uri => ({ url: uri }));
 
   return (
     <View style={styles.container}>
@@ -67,31 +58,11 @@ export default function GalleryScreen({ photos, onPhotosUpdate }) {
             </Text>
           </View>
         ) : (
-          <>
-            <Text style={styles.photoCount}>
-              {photos.length} foto{photos.length !== 1 ? 's' : ''}
-            </Text>
-            <FlatList
-              data={photos}
-              keyExtractor={(item, index) => index.toString()}
-              numColumns={3}
-              renderItem={({ item, index }) => (
-                <TouchableOpacity onPress={() => openModal(index)}>
-                  <Image source={{ uri: item }} style={styles.thumbnail} />
-                </TouchableOpacity>
-              )}
-            />
-          </>
+          <Text style={styles.photoCount}>
+            {photos.length} foto{photos.length !== 1 ? 's' : ''}
+          </Text>
         )}
       </View>
-
-      {/* Modal de visor */}
-      <ImageViewerModal
-        visible={modalVisible}
-        images={imagesForViewer}
-        index={currentIndex}
-        onClose={() => setModalVisible(false)}
-      />
     </View>
   );
 }
@@ -139,11 +110,5 @@ const styles = StyleSheet.create({
     padding: 16,
     color: '#666',
     fontWeight: '600'
-  },
-  thumbnail: {
-    width: 100,
-    height: 100,
-    margin: 5,
-    borderRadius: 8,
-  },
+  }
 });
